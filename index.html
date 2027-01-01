@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>給你的一封信</title>
+
+<script>
+/* ========= 只需要改這裡 ========= */
+
+// 信的內容：打在兩個 ` 符號中間，可以直接換行。留空就是一張空白信紙。
+const LETTER = `哈囉，又到了歲末祝福的時間了
+
+沒想到這個活動也辦了這麼多屆，作為近幾年開始參與主辦的萊恩有話想說：
+首先是新年快樂！！！感謝你參加歲末祝福！不論是第一次參加還是已經參加好幾次的成員，萊恩都非常高興你還願意參加群裡的活動！（尤其在辦了這麼多屆候感覺大家都有點沒靈感的時候）
+
+再來，作為非管理員身分的萊恩很高興我這次能榮幸的成為你的送禮對象！（羊咩咩驕傲梗圖）
+附圖是我自己畫的！可以自由拿去分享，在非商用的範圍都可以使用，但請不要標注是自己畫的。
+
+最後，祝你未來的一整年裡都非常幸運！難題都能迎刃而解，難關也能自動破除！
+新的一年裡再多多指教了！也很期待未來的每年都還能再見到你！
+
+萊恩 敬上`;
+
+// 你的畫：把圖片放在和這個檔案相同的資料夾，檔名要一致。
+const PICTURE = "drawing.png";
+
+// 最後出現的那句話
+const GREETING = "新年快樂！";
+
+/* ================================ */
+</script>
+
+<style>
+  :root {
+    --night: #1d2947;
+    --off-white: #357d6f;
+    --flap: #256165;      /* 信封蓋 */
+    --wine: #4a5f7d;      /* 封緘與內襯 */
+    --seal-text: #ffffff; /* 「拆」字 */
+    --paper: #fffefb;
+    --ink: #2a2f3d;
+    --rule: #d5dcea;
+    --gold: #ffd46b;
+    --line: 2.25rem;
+    --env-w: min(420px, 82vw);
+    --env-h: calc(var(--env-w) * .64);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--night);
+    color: var(--ink);
+    font-family: "DFKai-SB", "BiauKai", "BiauKaiTC", "Kaiti TC", "標楷體", serif;
+    overflow-x: hidden;
+  }
+  body:not(.out) { overflow: hidden; }
+
+  /* ---------- 信封 ---------- */
+  .scene {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 2rem;
+    transition: transform .8s ease-in, opacity .5s .25s, visibility 0s .8s;
+  }
+  .envelope {
+    position: relative;
+    width: var(--env-w);
+    height: var(--env-h);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+    perspective: 1100px;
+    filter: drop-shadow(0 18px 22px rgb(0 0 0 / .35));
+    transition: transform .25s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .envelope:hover { transform: translateY(-6px); }
+  .envelope:focus-visible, .again:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 8px;
+  }
+  .envelope > span { position: absolute; display: block; }
+  .back { inset: 0; background: var(--wine); border-radius: 6px; }
+  .sheet {
+    left: 7%; right: 7%; top: 8%; bottom: 6%;
+    background: var(--paper);
+    border-radius: 3px;
+    z-index: 1;
+    transition: transform .6s .5s cubic-bezier(.2, .8, .3, 1);
+  }
+  .pocket {
+    inset: 0;
+    z-index: 2;
+    filter: drop-shadow(0 -1px 2px rgb(60 45 30 / .3));
+  }
+  .pocket::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    background: var(--off-white);
+    clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+  }
+  .flap {
+    inset: 0 0 auto;
+    height: 62%;
+    z-index: 3;
+    transform-origin: top;
+    filter: drop-shadow(0 2px 2px rgb(60 45 30 / .28));
+    transition: transform .6s ease-in-out, z-index 0s .3s;
+  }
+  .flap::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--flap);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transition: background 0s .3s;
+  }
+  .seal {
+    position: absolute;
+    left: 50%;
+    bottom: -7%;
+    width: 17%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--wine);
+    color: var(--seal-text);
+    font-size: calc(var(--env-w) * .095);
+    line-height: 1;
+    transition: opacity .15s .2s;
+  }
+  .hint { margin: 0; color: #c9d2e8; font-size: 1.2rem; transition: opacity .2s; }
+
+  .open .flap { transform: rotateX(180deg); z-index: 0; }
+  .open .flap::before { background: var(--wine); }
+  .open .seal, .open .hint { opacity: 0; }
+  .open .sheet { transform: translateY(-46%); }
+  .open .envelope { pointer-events: none; transform: none; }
+  .out .scene { transform: translateY(65vh); opacity: 0; visibility: hidden; }
+
+  /* ---------- 打開後 ---------- */
+  .contents {
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-width: 1080px;
+    margin: auto;
+    padding: 3rem 1.75rem 2rem;
+    display: grid;
+    align-content: center;
+    gap: 2.5rem;
+    visibility: hidden;
+  }
+  .out .contents { visibility: visible; }
+  .papers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    align-items: center;
+  }
+  .picture, .letter {
+    margin: 0;
+    background: var(--paper);
+    box-shadow: 0 14px 30px rgb(0 0 0 / .32);
+    opacity: 0;
+  }
+  .picture { --tilt: -2.5deg; --from: 45%; padding: 14px; }
+  .letter  { --tilt: 1.2deg; --from: -45%; }
+  .out .picture { animation: pop .9s .1s cubic-bezier(.2, 1.1, .35, 1) forwards; }
+  .out .letter  { animation: pop .9s .55s cubic-bezier(.2, 1.1, .35, 1) forwards; }
+  @keyframes pop {
+    from { opacity: 0; transform: translate(var(--from), 20vh) scale(.35) rotate(0); }
+    30%  { opacity: 1; }
+    to   { opacity: 1; transform: rotate(var(--tilt)); }
+  }
+  .picture img { display: block; width: 100%; max-height: 66vh; object-fit: contain; }
+  .missing {
+    aspect-ratio: 4 / 3;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    padding: 1rem;
+    border: 2px dashed #9aa6c0;
+    color: #55607a;
+    font-size: 1.15rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  [hidden] { display: none !important; }
+
+  .letter { padding: var(--line) 2rem; }
+  .letter p {
+    margin: 0;
+    min-height: calc(var(--line) * 10);
+    font-size: 1.35rem;
+    line-height: var(--line);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: repeating-linear-gradient(
+      transparent 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line));
+  }
+
+  .letter span { display: block; min-height: var(--line); }
+  .letter .first { font-size: 1.67rem; }   /* 第一行：放大 */
+  .letter .last { text-align: right; }     /* 最後一行：靠右 */
+
+  .greeting {
+    margin: 0;
+    text-align: center;
+    color: var(--gold);
+    font-size: clamp(2.8rem, 9vw, 5.5rem);
+    font-weight: 400;
+    line-height: 1.2;
+  }
+  .greeting span { display: inline-block; opacity: 0; }
+  .out .greeting span {
+    animation: rise .6s calc(1.7s + var(--i) * .16s) cubic-bezier(.2, 1.4, .4, 1) forwards;
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(.5em) scale(.7); }
+    to   { opacity: 1; transform: none; }
+  }
+  .again {
+    justify-self: center;
+    padding: .6rem 1rem;
+    border: 0;
+    background: none;
+    color: #c9d2e8;
+    font: inherit;
+    font-size: 1.1rem;
+    text-decoration: underline;
+    text-underline-offset: .3em;
+    cursor: pointer;
+  }
+
+  @media (max-width: 720px) {
+    .papers { grid-template-columns: 1fr; gap: 2rem; }
+    .picture, .letter { --from: 0%; }
+    .letter { padding-inline: 1.4rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { transition-duration: .01s !important; transition-delay: 0s !important;
+                   animation-duration: .01s !important; animation-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="scene">
+    <button class="envelope" id="envelope" aria-label="打開信封">
+      <span class="back"></span>
+      <span class="sheet"></span>
+      <span class="pocket"></span>
+      <span class="flap"><span class="seal">拆</span></span>
+    </button>
+    <p class="hint">點一下信封，把信打開</p>
+  </div>
+
+  <main class="contents">
+    <div class="papers">
+      <figure class="picture">
+        <img id="picture" alt="隨信附上的手繪圖">
+        <div class="missing" id="missing" hidden></div>
+      </figure>
+      <article class="letter"><p id="letter"></p></article>
+    </div>
+    <h1 class="greeting" id="greeting"></h1>
+    <button class="again" id="again">收回信封</button>
+  </main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const root = document.body.classList;
+
+  // 每一行各自成一個區塊，第一行放大、最後一行靠右
+  const lines = LETTER.trim().split("\n");
+  lines.forEach((text, i) => {
+    const line = document.createElement("span");
+    line.textContent = text;
+    if (i === 0) line.className = "first";
+    else if (i === lines.length - 1) line.className = "last";
+    $("letter").append(line);
+  });
+
+  $("greeting").setAttribute("aria-label", GREETING);
+  [...GREETING].forEach((char, i) => {
+    const span = document.createElement("span");
+    span.textContent = char;
+    span.style.setProperty("--i", i);
+    span.setAttribute("aria-hidden", "true");
+    $("greeting").append(span);
+  });
+
+  // 找不到圖片時，顯示放圖的說明
+  $("picture").onerror = () => {
+    $("picture").hidden = true;
+    $("missing").hidden = false;
+    $("missing").textContent = `你的畫會出現在這裡\n請把圖片命名為 ${PICTURE}，和 index.html 放在一起`;
+    $("missing").style.whiteSpace = "pre-line";
+  };
+  $("picture").src = PICTURE;
+
+  $("envelope").onclick = () => {
+    if (root.contains("open")) return;
+    root.add("open");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => root.add("out"), calm ? 0 : 1200);
+  };
+  $("again").onclick = () => {
+    root.remove("open", "out");
+    scrollTo(0, 0);
+    $("envelope").focus({ preventScroll: true });
+  };
+</script>
+</body>
+</html>
